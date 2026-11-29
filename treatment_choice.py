@@ -23,7 +23,7 @@ def load_model() -> dict:
 
 
 def favourable_probability(model: dict, values: dict) -> float:
-    """Chance of a favourable course (logistic regression stored as plain numbers)."""
+    """Chance of a favourable clinico-biological phenotype (logistic regression stored as plain numbers)."""
     z = model["intercept"]
     for f in model["features"]:
         z += f["coef"] * (values[f["name"]] - f["mean"]) / f["scale"]
@@ -54,7 +54,7 @@ def probability_chart(p: float, threshold: float) -> go.Figure:
     fig.add_vline(x=threshold * 100, line_dash="dash", line_color="#555",
                   annotation_text=f"порог {threshold * 100:.0f}%", annotation_position="top")
     fig.update_layout(
-        xaxis=dict(range=[0, 100], title="Вероятность благоприятного течения, %"),
+        xaxis=dict(range=[0, 100], title="Вероятность благоприятного фенотипа, %"),
         height=170, margin=dict(t=30, b=10, l=10, r=10), showlegend=False,
     )
     return fig
@@ -77,8 +77,8 @@ thr = model["threshold"]
 feats = model["features"]
 
 st.caption(
-    "Программа оценивает вероятность благоприятного течения по данным пациентки. "
-    "Если благоприятное течение вероятно — рекомендуется наблюдательная тактика, "
+    "Программа оценивает вероятность благоприятного клинико-биологического фенотипа по данным "
+    "пациентки. Если благоприятный фенотип вероятен — рекомендуется наблюдательная тактика, "
     "если нет — хирургическая."
 )
 

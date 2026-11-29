@@ -1,7 +1,7 @@
 """Train the model behind treatment_choice.py from the clinicians' Excel file.
 
 Usage:
-    python treatment_choice_train.py "ИСХОДЫ ДО ананмнез ИГХ шейка версия 21.11.2026.xlsx"
+    python treatment_choice_train.py "ИСХОДЫ НОВАЯ БАЗА ДАННЫХ.xlsx"
 
 Writes data/treatment_choice_model.json (the only file the app needs) and saves
 the cross-validated metrics locally in ./treatment_choice_metrics/ (change with
@@ -10,14 +10,14 @@ the cross-validated metrics locally in ./treatment_choice_metrics/ (change with
 Do not commit the Excel file (it contains patient surnames) or the metrics folder.
 
 Excel layout expected:
-  * the first two sheets are the surgery group and the observation group;
+  * the patients are on the first two sheets (how they are split between them
+    does not matter to the model);
   * row 1 holds column names, column A holds the surname;
-  * the outcome is the fill colour of column A: green = favourable, red = unfavourable.
+  * the class is the fill colour of column A: green = favourable clinico-biological
+    phenotype, red = unfavourable.
 
-What the model predicts: the chance of a favourable course. In this data the
-outcome depends on the markers, not on the tactic (see README section), so the
-app recommends observation when a favourable course is likely and surgery
-otherwise.
+What the model predicts: the chance of a favourable clinico-biological phenotype.
+The app recommends observation when it is likely and surgery otherwise.
 
 Which inputs the model uses is fixed in FEATURE_GROUPS (agreed with the clinicians).
 """
@@ -44,14 +44,16 @@ MODEL_PATH = HERE / "data" / "treatment_choice_model.json"
 THRESHOLD = 0.5     # favourable-course probability at or above which observation is recommended
 C_REG = 1.0         # logistic-regression regularisation (smaller = stronger)
 
-CLASS_NAMES = ["Неблагоприятный исход", "Благоприятный исход"]   # y = 0, y = 1
+CLASS_NAMES = ["Неблагоприятный клинико-биологический фенотип",     # y = 0
+               "Благоприятный клинико-биологический фенотип"]       # y = 1
 
 # The model's inputs, by section of the app's form. These are the 20 inputs of the
 # earlier app, minus the 4 that are no longer in the data (HPV by IHC, Ki-67 / p16
 # of the lesion stroma by expression level, p16 of the lesion stroma H-score) and
 # Ki-67 of the lesion stroma (H-score), which the clinicians asked to drop, plus
-# p16 and Ki-67 in the cervical epithelium. Names are as in the Excel file after
-# ALIASES; training stops if one is missing.
+# p16 and Ki-67 in the cervical epithelium; then the IHC of the endometriosis
+# lesions removed at surgery and of the endometrium (added 29.11.2026). Names are as
+# in the Excel file after ALIASES; training stops if one is missing.
 FEATURE_GROUPS = {
     "Анамнез": [
         "Возраст",
@@ -76,6 +78,28 @@ FEATURE_GROUPS = {
         "Mobiluncus spp.+Corynebacterium spp.",
         "Ureaplasma (urealyticum+parvum)",
     ],
+    "ИГХ очага эндометриоза": [
+        "Bcl-2 стромы очага эндометриоза (H-score)",
+        "Bcl-2 желез очага эндометриоза (H-score)",
+        "PTEN стромы очага эндометриоза, %",
+        "PTEN желез очага эндометриоза, %",
+        "ER стромы очага эндометриоза (H-score)",
+        "ER желез очага эндометриоза (H-score)",
+        "PR стромы очага эндометриоза (H-score)",
+        "PR желез очага эндометриоза (H-score)",
+    ],
+    "ИГХ эндометрия": [
+        "p53 желёз очага ЭНДОМЕТРИЯ, %",
+        "p53 стромы очага ЭНДОМЕТРИЯ, %",
+        "Bcl-2 стромы очага ЭНДОМЕТРИЯ (H-score)",
+        "Bcl-2 желез очага ЭНДОМЕТРИЯ (H-score)",
+        "PTEN стромы очага ЭНДОМЕТРИЯ, %",
+        "PTEN желез очага ЭНДОМЕТРИЯ, %",
+        "ER стромы очага ЭНДОМЕТРИЯ (H-score)",
+        "ER желез очага ЭНДОМЕТРИЯ (H-score)",
+        "PR стромы очага ЭНДОМЕТРИЯ (H-score)",
+        "PR желез очага ЭНДОМЕТРИЯ (H-score)",
+    ],
 }
 FEATURES = [f for names in FEATURE_GROUPS.values() for f in names]
 GROUP_OF = {f: g for g, names in FEATURE_GROUPS.items() for f in names}
@@ -89,6 +113,20 @@ ALIASES = {
     "Пролжительность менструации": "Продолжительность менструации",
     "возраст начала половой жизни": "Возраст начала половой жизни",
     "Возраст Менархе": "Возраст менархе",
+    "Наличин ВПЧ ВКР": "Наличие ВПЧ ВКР",
+    # spacing tidied so the app's labels read consistently
+    "Bcl-2 стромы очага эндометриоза(H-score)": "Bcl-2 стромы очага эндометриоза (H-score)",
+    "Bcl-2 желез очага эндометриоза(H-score)": "Bcl-2 желез очага эндометриоза (H-score)",
+    "PTEN стромы очага эндометриоза%": "PTEN стромы очага эндометриоза, %",
+    "PTEN желез очага эндометриоза %": "PTEN желез очага эндометриоза, %",
+    "p53 желёз очага ЭНДОМЕТРИЯ %": "p53 желёз очага ЭНДОМЕТРИЯ, %",
+    "p53 стромы очага ЭНДОМЕТРИЯ %": "p53 стромы очага ЭНДОМЕТРИЯ, %",
+    "Bcl-2 желез очага ЭНДОМЕТРИЯ(H-score)": "Bcl-2 желез очага ЭНДОМЕТРИЯ (H-score)",
+    "PTEN стромы очага ЭНДОМЕТРИЯ%": "PTEN стромы очага ЭНДОМЕТРИЯ, %",
+    "PTEN желез очага ЭНДОМЕТРИЯ %": "PTEN желез очага ЭНДОМЕТРИЯ, %",
+    "ER стромы очага ЭНДОМЕТРИЯ(H-score)": "ER стромы очага ЭНДОМЕТРИЯ (H-score)",
+    "ER желез очага ЭНДОМЕТРИЯ(H-score)": "ER желез очага ЭНДОМЕТРИЯ (H-score)",
+    "PR стромы очага ЭНДОМЕТРИЯ(H-score)": "PR стромы очага ЭНДОМЕТРИЯ (H-score)",
 }
 # Headers that only continue the previous column's name.
 CONTINUATIONS = {"продолжительность"}
@@ -114,7 +152,7 @@ def _theme_colours(wb) -> dict[int, str]:
 
 
 def _outcome_from_fill(cell, theme: dict[int, str]) -> tuple[int | None, str]:
-    """Fill colour -> 1 (green, favourable) / 0 (red, unfavourable) / None (anything else)."""
+    """Fill colour -> 1 (green, favourable phenotype) / 0 (red, unfavourable) / None (anything else)."""
     fc = cell.fill.fgColor
     if fc.type == "theme":
         rgb = theme.get(fc.theme)
@@ -168,7 +206,7 @@ def load_excel(path: Path) -> pd.DataFrame:
     """
     wb = openpyxl.load_workbook(path, data_only=True)
     if len(wb.worksheets) < 2:
-        sys.exit("Ожидались два листа: хирургическая и наблюдательная тактика.")
+        sys.exit("Ожидались два листа с пациентками.")
     theme = _theme_colours(wb)
 
     frames, unknown = [], []
@@ -193,7 +231,7 @@ def load_excel(path: Path) -> pd.DataFrame:
         frames.append(pd.DataFrame(rows))
 
     if unknown:
-        sys.exit("Не удалось определить исход по цвету ячейки (ожидается зелёный или красный):\n  "
+        sys.exit("Не удалось определить фенотип по цвету ячейки (ожидается зелёный или красный):\n  "
                  + "\n  ".join(unknown))
 
     a, b = (set(f.columns) for f in frames)
@@ -324,7 +362,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("excel", type=Path, help="Excel-файл с данными пациентов")
     ap.add_argument("--out-dir", type=Path, default=Path("treatment_choice_metrics"),
-                    help="папка для метрик (отчёт, матрица ошибок, связь признаков с исходом)")
+                    help="папка для метрик (отчёт, матрица ошибок, связь признаков с фенотипом)")
     args = ap.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -349,7 +387,8 @@ def main() -> None:
     by_group = (df.groupby("_group", sort=False)["_y"]
                   .agg(total="size", good="sum").reset_index())
     for _, g in by_group.iterrows():
-        say(f"  {g['_group']}: {g['total']} (благоприятный исход {g['good']}, неблагоприятный {g['total'] - g['good']})")
+        say(f"  лист «{g['_group']}»: {g['total']} (благоприятный фенотип {g['good']}, "
+            f"неблагоприятный {g['total'] - g['good']})")
 
     # Cross-validated quality (what the report and confusion matrix show)
     oof = cross_validate(X, y, FEATURES)
@@ -369,9 +408,9 @@ def main() -> None:
 
     # What the app would have recommended for each patient (cross-validated)
     rec = np.where(pred == 1, "Наблюдение", "Хирургия")
-    outcome = pd.Series(np.where(y == 1, "благоприятный", "неблагоприятный"), name="Исход")
-    table = pd.crosstab([df["_group"].rename("Тактика"), outcome], pd.Series(rec, name="Рекомендация"))
-    say("\nРекомендация программы (по кросс-валидации) в разрезе фактической тактики и исхода:")
+    outcome = pd.Series(np.where(y == 1, "благоприятный", "неблагоприятный"), name="Фенотип")
+    table = pd.crosstab([df["_group"].rename("Лист"), outcome], pd.Series(rec, name="Рекомендация"))
+    say("\nРекомендация программы (по кросс-валидации) в разрезе листа и фенотипа:")
     say(table.to_string())
 
     # Final model on all patients
@@ -380,7 +419,7 @@ def main() -> None:
     model = Model(chosen).fit(X, y)
     coefs = dict(zip(chosen, model.lr.coef_[0]))
 
-    say(f"\nПризнаки модели по силе влияния (вес > 0 — повышает шанс благоприятного исхода), "
+    say(f"\nПризнаки модели по силе влияния (вес > 0 — повышает шанс благоприятного фенотипа), "
         f"порог {THRESHOLD:.0%}:")
     for f in sorted(chosen, key=lambda f: -abs(coefs[f])):
         say(f"  {coefs[f]:+.2f}  {f}  [{GROUP_OF[f]}]")
@@ -392,7 +431,7 @@ def main() -> None:
     pd.DataFrame([{
         "Признак": f,
         "Сила связи (AUC)": round(max(a, 1 - a), 3),
-        "Чем выше значение": "тем чаще благоприятный исход" if a >= 0.5 else "тем чаще неблагоприятный исход",
+        "Чем выше значение": "тем чаще благоприятный фенотип" if a >= 0.5 else "тем чаще неблагоприятный фенотип",
         "В модели": "да" if f in chosen else "",
     } for f, a in ranked]).to_csv(assoc_path, index=False, encoding="utf-8-sig")
 

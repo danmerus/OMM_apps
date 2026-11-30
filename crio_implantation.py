@@ -15,7 +15,6 @@ FEATURES = [
     ("mir135", "Экспрессия miR-135a-5p в строме эндометрия, ΔCt", -86.710, 3.32, 8.71),
     ("mir143", "Экспрессия miR-143-3p в строме эндометрия, ΔCt", -13.899, -1.0, 4.41),
 ]
-N_PATIENTS = 20
 
 
 def pregnancy_probability(values: dict) -> float:
@@ -83,7 +82,3 @@ if st.button("🔮 Рассчитать прогноз", type="primary"):
                        "прогноз менее надёжен: "
                        + "; ".join(f"{label} (в базе {_fmt(lo)}–{_fmt(hi)})"
                                    for label, lo, hi in outside))
-
-st.divider()
-st.caption(f"Модель построена на данных {N_PATIENTS} пациенток. Результат носит вспомогательный "
-           "характер, решение принимает врач.")

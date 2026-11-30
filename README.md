@@ -25,7 +25,8 @@ How it decides: one model (logistic regression) estimates the chance of a favour
 phenotype from 35 inputs in five sections: anamnesis, HPV and cervical IHC, microbiota, IHC of the
 endometriosis lesion removed at surgery, IHC of the endometrium. The list is fixed in `FEATURE_GROUPS`
 in `treatment_choice_train.py`, agreed with the clinicians; edit it there and retrain to change the
-form. At ≥ 50 % the app recommends observation, otherwise surgery. The old 21.11.2026 file lacks the
+form. At ≥ 50 % the app recommends observation, otherwise a
+personalised observation model with extended monitoring. The old 21.11.2026 file lacks the
 lesion IHC columns, so training on it now stops and lists them.
 
 In the 29.11.2026 data (55 patients) p16 and Ki-67 in the cervical epithelium each separate the two

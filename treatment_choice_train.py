@@ -17,7 +17,8 @@ Excel layout expected:
     phenotype, red = unfavourable.
 
 What the model predicts: the chance of a favourable clinico-biological phenotype.
-The app recommends observation when it is likely and surgery otherwise.
+The app recommends observation when it is likely and, otherwise, a personalised
+observation model with extended monitoring.
 
 Which inputs the model uses is fixed in FEATURE_GROUPS (agreed with the clinicians).
 """
@@ -407,7 +408,7 @@ def main() -> None:
     say(pd.DataFrame(cm, index=["факт 0", "факт 1"], columns=["прогноз 0", "прогноз 1"]).to_string())
 
     # What the app would have recommended for each patient (cross-validated)
-    rec = np.where(pred == 1, "Наблюдение", "Хирургия")
+    rec = np.where(pred == 1, "Наблюдение", "Расширенный мониторинг")
     outcome = pd.Series(np.where(y == 1, "благоприятный", "неблагоприятный"), name="Фенотип")
     table = pd.crosstab([df["_group"].rename("Лист"), outcome], pd.Series(rec, name="Рекомендация"))
     say("\nРекомендация программы (по кросс-валидации) в разрезе листа и фенотипа:")

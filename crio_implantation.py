@@ -41,13 +41,13 @@ def _fmt_probability(p: float) -> str:
 
 # ── UI ───────────────────────────────────────────────────────────────────────
 
-st.set_page_config(page_title="PREDICT Crio Implantation", page_icon="🧬", layout="wide")
+st.set_page_config(page_title="PREDICT RIF Implantation", page_icon="🧬", layout="wide")
 
-st.title("PREDICT Crio Implantation", anchor=False)
-st.subheader("Прогнозирование наступления беременности в криопротоколе программ ВРТ "
+st.title("PREDICT RIF Implantation", anchor=False)
+st.subheader("Прогнозирование наступления беременности в программах ВРТ "
              "у пациенток с повторными неудачами имплантации", anchor=False)
 st.caption("Модель прогнозирования основана на результатах пайпель-биопсии эндометрия "
-           "на 6+ЛГ день менструального цикла, предшествующего программе криопереноса.")
+           "на 6+ЛГ (20–22) день менструального цикла, предшествующего программе криопереноса ЭКО.")
 
 st.markdown("#### Данные пациентки")
 values: dict[str, float | None] = {}
@@ -61,7 +61,8 @@ for i, (key, label, _, lo, hi) in enumerate(FEATURES):
         else:
             values[key] = st.number_input(label, value=None, step=0.1, format="%.2f", key=key,
                                           placeholder="Введите значение",
-                                          help=f"В базе: от {_fmt(lo)} до {_fmt(hi)}.")
+                                          help=(f"ΔCt = Ct(мишени) − Ct(miR-16-5p). " if key.startswith("mir") else "")
+                                          + f"В базе: от {_fmt(lo)} до {_fmt(hi)}.")
 
 if st.button("🔮 Рассчитать прогноз", type="primary"):
     missing = [label for key, label, _, _, _ in FEATURES if values[key] is None]

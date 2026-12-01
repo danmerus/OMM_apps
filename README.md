@@ -34,10 +34,11 @@ phenotypes on their own, so they carry most of the weight and the lesion IHC bar
 Without those two markers the other inputs reach leave-one-out AUC ≈ 0.73, and ≈ 0.82 with the new
 lesion and endometrium IHC added.
 
-## crio_implantation.py — PREDICT Crio Implantation
+## crio_implantation.py — PREDICT RIF Implantation
 
-Predicts pregnancy in a cryo-transfer cycle for patients with repeated implantation failure, from a pipelle
+Predicts pregnancy in ART programmes for patients with repeated implantation failure (RIF), from a pipelle
 biopsy of the endometrium. The formula (logistic, 6 inputs: CD138, CD34, p53, PTEN, ΔCt miR-135a-5p and
 miR-143-3p) is the clinicians' own and is hardcoded in the app, with no training step. Input ranges
 for the out-of-range warning come from their 20-patient database. Never commit that Excel file: it
-contains full names. At P ≥ 50 % the app predicts pregnancy.
+contains full names. At P ≥ 50 % the app predicts pregnancy. ΔCt = Ct(target) − Ct(miR-16-5p): all 20 values
+in the database match this when checked against the raw Ct values (not miR-29b-3p).
